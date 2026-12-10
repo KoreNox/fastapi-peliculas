@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo de Películas — Cliente FastAPI</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background-color: #f1f5f9; color: #1e293b; padding: 24px; }
+        .container { max-width: 960px; margin: 0 auto; }
+        header { background-color: #0f766e; color: white; padding: 20px 24px; border-radius: 8px; margin-bottom: 20px; }
+        header h1 { font-size: 1.5rem; margin-bottom: 4px; }
+        header p { font-size: 0.9rem; opacity: 0.9; }
+        .card { background: white; padding: 20px; border-radius: 8px; border: 1px solid #cbd5e1; margin-bottom: 20px; }
+        .card h2 { font-size: 1.15rem; color: #0f766e; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .grid-3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+        .form-group { margin-bottom: 12px; }
+        label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+        input, select { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 0.95rem; }
+        button { background-color: #0f766e; color: white; border: none; padding: 9px 16px; border-radius: 4px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+        button:hover { background-color: #115e59; }
+        button.secondary { background-color: #475569; }
+        button.warning { background-color: #d97706; padding: 5px 10px; font-size: 0.8rem; }
+        button.danger { background-color: #dc2626; padding: 5px 10px; font-size: 0.8rem; }
+        .status { margin-top: 10px; padding: 10px; border-radius: 4px; font-size: 0.85rem; display: none; }
+        .status.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .status.err { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.9rem; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background-color: #f8fafc; color: #0f766e; font-weight: 700; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Gestor de Catálogo de Películas (Cliente Web)</h1>
+            <p>Consumo de API RESTful desplegada en la nube con autenticación JWT</p>
+        </header>
+
+        <!-- Configuración de URL de la API -->
+        <div class="card">
+            <h2>1. Conexión con API en la Nube</h2>
+            <div class="form-group">
+                <label for="apiUrl">URL Base de tu API desplegada (sin diagonal final):</label>
+                <input type="text" id="apiUrl" value="https://tu-api-peliculas.onrender.com" placeholder="https://tu-proyecto.onrender.com">
+            </div>
+        </div>
+
+        <!-- Autenticación JWT -->
+        <div class="card">
+            <h2>2. Inicio de Sesión (Obtención de Token JWT)</h2>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="email">Correo electrónico:</label>
+                    <input type="email" id="email" value="admin@gmail.com">
+                </div>
+                <div class="form-group">
+                    <label for="password">Contraseña:</label>
+                    <input type="password" id="password" value="123">
+                </div>
+            </div>
+            <button onclick="iniciarSesion()">Iniciar Sesión y Obtener Token</button>
+            <button class="secondary" onclick="cerrarSesion()" id="btnLogout" style="display:none; margin-left:8px;">Cerrar Sesión</button>
+            <div id="loginStatus" class="status"></div>
+        </div>
+
+        <!-- Panel CRUD (Visible al autenticarse) -->
+        <div id="crudPanel" class="hidden">
+            <div class="card">
+                <h2 id="formTitle">3. Registrar Nueva Película (POST)</h2>
+                <input type="hidden" id="movieId">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="title">Título:</label>
+                        <input type="text" id="title" placeholder="Ej. Interstellar">
+                    </div>
+                    <div class="form-group">
+                        <label for="category">Categoría:</label>
+                        <input type="text" id="category" placeholder="Ej. Ciencia Ficción">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="overview">Sinopsis:</label>
+                    <input type="text" id="overview" placeholder="Breve descripción de la trama">
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="year">Año de estreno (1900 - 2026):</label>
+                        <input type="number" id="year" value="2024">
+                    </div>
+                    <div class="form-group">
+                        <label for="rating">Calificación (0.0 - 10.0):</label>
+                        <input type="number" id="rating" step="0.1" value="8.5">
+                    </div>
+                </div>
+                <button onclick="guardarPelicula()" id="btnSave">Guardar Película</button>
+                <button class="secondary hidden" onclick="cancelarEdicion()" id="btnCancel" style="margin-left:8px;">Cancelar Edición</button>
+                <div id="crudStatus" class="status"></div>
+            </div>
+
+            <div class="card">
+                <h2>4. Catálogo Registrado (GET / PUT / DELETE)</h2>
+                <button onclick="cargarPeliculas()">Actualizar Lista</button>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Título</th>
+                            <th>Año</th>
+                            <th>Rating</th>
+                            <th>Categoría</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="moviesTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let jwtToken = "";
+
+        function getBaseUrl() {
+            return document.getElementById("apiUrl").value.trim().replace(/\/$/, "");
+        }
+
+        function mostrarMensaje(elementId, texto, esError = false) {
+            const el = document.getElementById(elementId);
+            el.textContent = texto;
+            el.className = esError ? "status err" : "status ok";
+        }
+
+        async function iniciarSesion() {
+            const url = `${getBaseUrl()}/login`;
+            const email = document.getElementById("email").value;
+            const password = document.getElementById("password").value;
+
+            try {
+                const res = await fetch(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+
+                if (res.ok && data.token) {
+                    jwtToken = data.token;
+                    mostrarMensaje("loginStatus", `Autenticación exitosa. Token JWT activo: ${jwtToken.substring(0, 28)}...`);
+                    document.getElementById("crudPanel").classList.remove("hidden");
+                    document.getElementById("btnLogout").style.display = "inline-block";
+                    cargarPeliculas();
+                } else {
+                    mostrarMensaje("loginStatus", data.message || "Credenciales incorrectas", true);
+                }
+            } catch (error) {
+                mostrarMensaje("loginStatus", "Error de conexión con la API. Verifica la URL y que CORS esté habilitado.", true);
+            }
+        }
+
+        function cerrarSesion() {
+            jwtToken = "";
+            document.getElementById("crudPanel").classList.add("hidden");
+            document.getElementById("btnLogout").style.display = "none";
+            document.getElementById("loginStatus").style.display = "none";
+        }
+
+        async function cargarPeliculas() {
+            const url = `${getBaseUrl()}/movies`;
+            try {
+                const res = await fetch(url, {
+                    headers: { "Authorization": `Bearer ${jwtToken}` }
+                });
+                const movies = await res.json();
+                const tbody = document.getElementById("moviesTable");
+                tbody.innerHTML = "";
+
+                if (Array.isArray(movies)) {
+                    movies.forEach(m => {
+                        const tr = document.createElement("tr");
+                        tr.innerHTML = `
+                            <td>${m.id}</td>
+                            <td><strong>${m.title}</strong><br><small style="color:#64748b">${m.overview}</small></td>
+                            <td>${m.year}</td>
+                            <td>${m.rating}</td>
+                            <td>${m.category}</td>
+                            <td>
+                                <button class="warning" onclick='prepararEdicion(${JSON.stringify(m)})'>Editar</button>
+                                <button class="danger" onclick="eliminarPelicula(${m.id})">Eliminar</button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+            } catch (error) {
+                mostrarMensaje("crudStatus", "Error al obtener el catálogo de películas.", true);
+            }
+        }
+
+        async function guardarPelicula() {
+            const id = document.getElementById("movieId").value;
+            const payload = {
+                title: document.getElementById("title").value,
+                overview: document.getElementById("overview").value,
+                year: parseInt(document.getElementById("year").value),
+                rating: parseFloat(document.getElementById("rating").value),
+                category: document.getElementById("category").value
+            };
+
+            const isEdit = Boolean(id);
+            const url = isEdit ? `${getBaseUrl()}/movies/${id}` : `${getBaseUrl()}/movies`;
+            const method = isEdit ? "PUT" : "POST";
+
+            try {
+                const res = await fetch(url, {
+                    method,
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${jwtToken}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    mostrarMensaje("crudStatus", data.message || "Operación realizada con éxito.");
+                    cancelarEdicion();
+                    cargarPeliculas();
+                } else {
+                    mostrarMensaje("crudStatus", "Error al procesar la película. Revisa los campos.", true);
+                }
+            } catch (error) {
+                mostrarMensaje("crudStatus", "Error de red al guardar los datos.", true);
+            }
+        }
+
+        function prepararEdicion(movie) {
+            document.getElementById("formTitle").textContent = `3. Editar Película #${movie.id} (PUT)`;
+            document.getElementById("movieId").value = movie.id;
+            document.getElementById("title").value = movie.title;
+            document.getElementById("overview").value = movie.overview;
+            document.getElementById("year").value = movie.year;
+            document.getElementById("rating").value = movie.rating;
+            document.getElementById("category").value = movie.category;
+            document.getElementById("btnSave").textContent = "Actualizar Película";
+            document.getElementById("btnCancel").classList.remove("hidden");
+        }
+
+        function cancelarEdicion() {
+            document.getElementById("formTitle").textContent = "3. Registrar Nueva Película (POST)";
+            document.getElementById("movieId").value = "";
+            document.getElementById("title").value = "";
+            document.getElementById("overview").value = "";
+            document.getElementById("year").value = "2024";
+            document.getElementById("rating").value = "8.5";
+            document.getElementById("category").value = "";
+            document.getElementById("btnSave").textContent = "Guardar Película";
+            document.getElementById("btnCancel").classList.add("hidden");
+        }
+
+        async function eliminarPelicula(id) {
+            if (!confirm(`¿Deseas eliminar la película con ID ${id}?`)) return;
+            const url = `${getBaseUrl()}/movies/${id}`;
+            try {
+                const res = await fetch(url, {
+                    method: "DELETE",
+                    headers: { "Authorization": `Bearer ${jwtToken}` }
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    mostrarMensaje("crudStatus", data.message || "Película eliminada.");
+                    cargarPeliculas();
+                }
+            } catch (error) {
+                mostrarMensaje("crudStatus", "Error al intentar eliminar el registro.", true);
+            }
+        }
+    </script>
+</body>
+</html>
