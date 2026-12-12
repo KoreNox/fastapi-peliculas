@@ -49,7 +49,7 @@ def login(user: User):
     if user.email == 'admin@gmail.com' and user.password == '123':
         token: str = createToken(user.dict())
         print(token)
-        return JSONResponse(content=token)
+        return JSONResponse(status_code=200, content={"token": token})
 
 @app.get("/", tags=['inicio'])
 def read_root():
