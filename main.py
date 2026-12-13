@@ -58,7 +58,7 @@ def read_root():
 @app.get('/movies', tags=['Movies'], dependencies=[Depends(BearerJWT())])
 def get_movies():
     db = Session()
-    result = db.query(MovieModel).all()
+    result = db.query(ModelMovie).all()
     return JSONResponse(status_code=200, content=jsonable_encoder(result))
 
 movies = [
@@ -110,23 +110,26 @@ def update_movie(
             return movies
 
 @app.delete('/movies/{id}', tags=['Movies'], status_code=200)
-def delete_movie(id:int):
-    print(movies)
-    for item in movies:
-        if item["id"] == id:
-            movies.remove(item)
-            print(movies)
-            return JSONResponse(content={'message':'Se ha eliminado una pelicula'})
+def delete_movie(id: int):
+    db = Session()
+    result = db.query(ModelMovie).filter(ModelMovie.id == id).first()
+    if not result:
+        return JSONResponse(status_code=404, content={'message': 'Película no encontrada'})
+    db.delete(result)
+    db.commit()
+    return JSONResponse(status_code=200, content={'message': 'Se ha eliminado una película'})
 
 @app.put('/movies/{id}', tags=['Movies'])
 def update_movie(id: int, movie: Movie):
-    for item in movies:
-        if item["id"] == id:
-            item['title'] = movie.title
-            item['overview'] = movie.overview
-            item['year'] = movie.year
-            item['rating'] = movie.rating
-            item['category'] = movie.category
-            return JSONResponse(status_code=200, content={'message': 'Se ha modificado la película'})
-    return JSONResponse(status_code=404, content={'message': 'Película no encontrada'})
+    db = Session()
+    result = db.query(ModelMovie).filter(ModelMovie.id == id).first()
+    if not result:
+        return JSONResponse(status_code=404, content={'message': 'Película no encontrada'})
+    result.title = movie.title
+    result.overview = movie.overview
+    result.year = movie.year
+    result.rating = movie.rating
+    result.category = movie.category
+    db.commit()
+    return JSONResponse(status_code=200, content={'message': 'Se ha modificado la película'})
 
