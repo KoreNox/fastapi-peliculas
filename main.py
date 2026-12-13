@@ -57,7 +57,9 @@ def read_root():
 
 @app.get('/movies', tags=['Movies'], dependencies=[Depends(BearerJWT())])
 def get_movies():
-    return JSONResponse(content=movies)
+    db = Session()
+    result = db.query(MovieModel).all()
+    return JSONResponse(status_code=200, content=jsonable_encoder(result))
 
 movies = [
     {
