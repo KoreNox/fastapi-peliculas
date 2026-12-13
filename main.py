@@ -31,11 +31,11 @@ Base.metadata.create_all(bind=engine)
 
 class Movie(BaseModel):
     id: Optional[int] = None
-    title: str = Field(default='Titulo de la pelicula', min_length=5, max_length=60)
-    overview: str = Field(default='Descripcion de la pelicula', min_length=15, max_length=300)
-    year: int = Field(default=0000)
-    rating: float = Field(ge=1, le=10)
-    category: str = Field(min_length=3, max_length=15, default='Aqui va la categoria')
+    title: str = Field(min_length=1, max_length=100)
+    overview: Optional[str] = Field(default="", max_length=500)
+    year: int = Field(ge=1900, le=2026)
+    rating: float = Field(ge=0.0, le=10.0)
+    category: str = Field(min_length=1, max_length=50)
 
 class BearerJWT(HTTPBearer):
     async def __call__(self, request: Request):
@@ -124,12 +124,15 @@ def update_movie(id: int, movie: Movie):
     db = Session()
     result = db.query(ModelMovie).filter(ModelMovie.id == id).first()
     if not result:
+        db.close()
         return JSONResponse(status_code=404, content={'message': 'Película no encontrada'})
     result.title = movie.title
-    result.overview = movie.overview
+    if movie.overview:
+        result.overview = movie.overview
     result.year = movie.year
     result.rating = movie.rating
     result.category = movie.category
     db.commit()
+    db.close()
     return JSONResponse(status_code=200, content={'message': 'Se ha modificado la película'})
 
